@@ -1,0 +1,5 @@
+pywebview==6.2.1
+pythonnet==3.2.1
+PyInstaller==6.22.3
+pytest==9.2.0
+PyYAML==6.0.5

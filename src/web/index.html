@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <!-- pywebview generates the native bridge's function wrappers at runtime. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex × Antigravity 协作编排器</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="mark" viewBox="0 0 32 32" stroke-width="3.4">
+        <path stroke="#86b3ff" d="M13 13 19 7 A5 5 0 0 1 26 14 L20 20 A5 5 0 0 1 12 18.5"/>
+        <path stroke="#68e0bd" d="M19 19 13 25 A5 5 0 0 1 6 18 L12 12 A5 5 0 0 1 20 13.5"/>
+      </symbol>
+      <symbol id="i-codex" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+      <symbol id="i-agy" viewBox="0 0 24 24"><path d="M2 19C7 18 8 5 12 5s5 13 10 14M8 18c2-5 6-5 8 0"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M3 8v10a2 2 0 0 0 2 2h13.5a2 2 0 0 0 2-1.5L22 11H7L5 19"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 16 12-12a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1 1-5Zm10-10 4 4"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+      <symbol id="i-snap" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5L2 8Zm0 5 10 5 10-5M2 18l10 5 10-5"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M8 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6l-5 3v-3Zm0-9h8m-8 4h5"/></symbol>
+      <symbol id="i-diff" viewBox="0 0 24 24"><path d="M19 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h2m4 0h8a2 2 0 0 0 2-2v-6m-7 0h6M6 10h6M9 7v6"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><path d="m9.5 4 .6-2h3.8l.6 2 2 1.2 2.2-.4 1.9 3.4-1.4 1.6v4.4l1.4 1.6-1.9 3.4-2.2-.4-2 1.2-.6 2h-3.8l-.6-2-2-1.2-2.2.4-1.9-3.4 1.4-1.6V9.8L3.4 8.2l1.9-3.4 2.2.4L9.5 4Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-system" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 5a1 1 0 0 1 1.6-.9l12 7a1 1 0 0 1 0 1.8l-12 7A1 1 0 0 1 6 19Z"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" height="14" width="14" rx="2"/></symbol>
+      <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 4v6h6m-6 0a9 9 0 1 1 2 8m7-10v5l3 2"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></symbol>
+    </defs>
+  </svg>
+  <aside>
+    <div class="brand">
+      <svg class="icon"><use href="#mark"/></svg>
+      <div><h1>协作编排器</h1><span>Codex × Antigravity</span></div>
+    </div>
+    <div class="project">
+      <div class="section"><span>目标项目</span><button id="typePath" class="icon-button" title="手动输入路径" aria-label="手动输入路径"><svg class="icon"><use href="#i-pencil"/></svg></button></div>
+      <button id="folder" class="outline" title="选择项目文件夹">
+        <svg class="icon"><use href="#i-folder"/></svg><span id="projectName" class="clip">选择项目目录</span>
+        <svg class="icon small push"><use href="#i-next"/></svg>
+      </button>
+      <button id="live" class="selected"><svg class="icon"><use href="#i-activity"/></svg>当前任务<span id="phase" class="push">空闲</span></button>
+    </div>
+    <div class="section history-top"><span>历史快照</span><span id="historyCount">0 / 10</span></div>
+    <nav id="snapshots" aria-label="最近 10 次快照"></nav>
+    <div class="side-foot"><button id="settings"><svg class="icon"><use href="#i-gear"/></svg>设置<kbd class="push">Ctrl ,</kbd></button></div>
+  </aside>
+  <main>
+    <header id="providers"></header>
+    <div class="tabs">
+      <button class="tab active" id="showChat" aria-pressed="true"><svg class="icon"><use href="#i-chat"/></svg>协作对话</button>
+      <button class="tab" id="showChanges" aria-pressed="false"><svg class="icon"><use href="#i-diff"/></svg>变更审查<span class="count" id="fileCount" hidden></span></button>
+      <span class="push clip" id="round"></span>
+      <span id="quotaTime" class="clip"></span>
+      <button id="syncQuota" class="outline" title="通过本机 CLI 查询账户额度和可用模型"><svg class="icon small" viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 0-16-5l-2 3m0-6v6h6m-6 4a9 9 0 0 0 16 5l2-3m0 6v-6h-6"/></svg><span>刷新额度</span></button>
+      <button id="snapshot" class="outline"><svg class="icon small"><use href="#i-snap"/></svg>保存快照</button>
+    </div>
+    <div id="historyBanner" class="strip" hidden>
+      <svg class="icon"><use href="#i-snap"/></svg>
+      <div class="grow"><b id="snapshotName" class="clip"></b><div id="snapshotRoot" class="clip"></div></div>
+      <button id="restore" class="outline"><svg class="icon small"><use href="#i-restore"/></svg>恢复快照</button>
+      <button id="back">返回当前任务</button>
+    </div>
+    <section id="chat">
+      <div id="welcome">
+        <svg class="hero" viewBox="0 0 400 130" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="wire"><stop stop-color="#68e0bd"/><stop offset="1" stop-color="#86b3ff"/></linearGradient>
+            <linearGradient id="plate" x2=".6" y2="1"><stop stop-color="#232d35"/><stop offset="1" stop-color="#181e25"/></linearGradient>
+            <pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".95" fill="#7faad3" opacity=".32"/></pattern>
+            <radialGradient id="mask-fade"><stop offset=".5" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>
+            <mask id="fade"><rect width="400" height="130" fill="url(#mask-fade)"/></mask>
+          </defs>
+          <rect width="400" height="130" fill="url(#dots)" mask="url(#fade)"/>
+          <g stroke="url(#wire)" stroke-width="1.4">
+            <path opacity=".5" d="M65 75Q92 75 104 60M295 70Q315 56 335 56" stroke-dasharray="3 4"/>
+            <path d="M135 62C178 -24 222 154 265 68"/>
+            <path d="M135 68C178 154 222 -24 265 62" opacity=".7" stroke-dasharray="4 4"/>
+          </g>
+          <g fill="#68e0bd"><circle cx="65" cy="75" r="2"/><circle cx="176" cy="45" r="3"/></g>
+          <g fill="#86b3ff"><circle cx="335" cy="56" r="2"/><circle cx="224" cy="85" r="3"/></g>
+          <g transform="translate(128 65) rotate(-10)">
+            <rect x="-30" y="-30" width="60" height="60" rx="17" fill="url(#plate)" stroke="#4d9486"/>
+            <use class="icon" href="#i-codex" x="-16" y="-16" width="32" height="32" color="#68e0bd"/>
+          </g>
+          <g transform="translate(272 65) rotate(10)">
+            <rect x="-30" y="-30" width="60" height="60" rx="17" fill="url(#plate)" stroke="#537aaf"/>
+            <use class="icon" href="#i-agy" x="-17" y="-17" width="34" height="34" color="#86b3ff"/>
+          </g>
+          <path fill="#e1f8ff" stroke="#13171d" stroke-width="2" d="M200 50Q202 63 215 65Q202 67 200 80Q198 67 185 65Q198 63 200 50"/>
+        </svg>
+        <h2 id="hello">开始一次协作</h2>
+        <div id="onboarding">选择项目目录，描述你想实现的改动</div>
+        <div class="workflow">
+          <span class="agy">Antigravity</span> 规划 <svg class="icon"><use href="#i-more"/></svg>
+          <span class="codex">Codex</span> 编码与自检 <svg class="icon"><use href="#i-more"/></svg>
+          <span class="agy">Antigravity</span> 审查
+        </div>
+        <button id="pick" class="outline"><svg class="icon"><use href="#i-folder"/></svg>选择项目目录</button>
+      </div>
+      <div id="timeline" hidden>
+        <div class="log-width"><button id="earlier" hidden>查看更早的消息</button><div id="events"></div><button id="later" hidden>查看较新的消息</button></div>
+      </div>
+    </section>
+    <section id="changes" hidden>
+      <div class="empty" id="noChanges"><svg class="icon"><use href="#i-diff"/></svg><strong>还没有文件变更</strong>完成编码后，在这里查看每轮差异和审查意见。</div>
+      <div id="tree" hidden></div>
+      <div id="review" hidden>
+        <div id="diffTitle" class="clip"></div>
+        <div id="diffBody"><div id="issues"></div><pre id="patch"></pre></div>
+      </div>
+    </section>
+    <div id="notice" class="strip" hidden>
+      <svg class="icon"><use href="#i-system"/></svg>
+      <div class="grow"><div id="alertText" role="status"></div><div id="countdown"></div></div>
+      <button id="revise" class="outline" hidden>继续修改</button>
+      <button id="approve" class="primary" hidden>判定通过</button>
+    </div>
+    <footer>
+      <div class="composer log-width">
+        <textarea id="prompt" aria-label="任务指令" placeholder="描述任务、问题或想要实现的功能…" rows="2"></textarea>
+        <div class="controls">
+          <button id="pause" title="在当前步骤结束后暂停" disabled><svg class="icon"><use href="#i-pause"/></svg>暂停</button>
+          <button id="resume" disabled><svg class="icon"><use href="#i-play"/></svg>继续</button>
+          <button id="stop" disabled><svg class="icon"><use href="#i-stop"/></svg>终止</button>
+          <button id="fresh" hidden>新任务</button>
+          <span id="keyTip" class="push">Ctrl + Enter</span>
+          <button id="send" class="primary" disabled>发送<svg class="icon"><use href="#i-arrow"/></svg></button>
+        </div>
+      </div>
+    </footer>
+  </main>
+  <dialog id="modal" aria-labelledby="dialogTitle">
+    <form id="form">
+      <div class="dialog-head"><h3 id="dialogTitle"></h3><button id="close" class="icon-button push" type="button" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div id="fields"></div>
+      <div class="dialog-foot"><span id="error" role="alert"></span><button type="button" class="push" id="cancel">取消</button><button class="primary" id="submit" type="submit">确定</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

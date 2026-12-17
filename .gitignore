@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build & runtime outputs
+build/
+dist/
+*.spec
+app/
+data/
+tools/
+*.log
+*.sqlite
+*.sqlite3
+
+# Local config overrides / secrets
+.env
+providers.yaml
+
+# OS & editors
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

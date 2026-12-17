@@ -1,0 +1,34 @@
+max_rounds: 10
+excludes: [.git, .hg, .svn, node_modules, .venv, __pycache__, dist, build, .pytest_cache, .mypy_cache, .ruff_cache, .env]
+codex:
+  path: ''
+  models: [gpt-6.3-astra, gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-6-luna, gpt-5.6-luna]
+  model: gpt-6.3-astra
+  default_model: gpt-6.3-astra
+  model_efforts:
+    gpt-6.3-astra: [low, medium, high, xhigh, max, ultra, persistent]
+    gpt-6.2-astra: [low, medium, high, xhigh, max, ultra]
+    gpt-6.2-sol: [low, medium, high, xhigh, max, ultra]
+    gpt-6.1-terra: [low, medium, high, xhigh, max, ultra]
+    gpt-6.1-sol: [low, medium, high, xhigh, max, ultra]
+    gpt-6-astra: [low, medium, high, xhigh, max, ultra]
+    gpt-6-sol: [low, medium, high, xhigh, max, ultra]
+    gpt-6-luna: [low, medium, high, xhigh, max]
+    gpt-5.6-luna: [low, medium, high, xhigh, max]
+  effort: medium
+  effort_map: {low: low, medium: medium, high: high, xhigh: xhigh, max: max, ultra: ultra, persistent: persistent}
+  limits:
+    5h: {calls: 0, tokens: 0, remaining: null, at: 0}
+    weekly: {calls: 0, tokens: 0, remaining: null, at: 0}
+agy:
+  path: ''
+  models: [gemini-4-hydrogen]
+  model: gemini-4-hydrogen
+  default_model: gemini-4-hydrogen
+  model_efforts:
+    gemini-4-hydrogen: [low, medium, high, xhigh]
+  effort: medium
+  effort_map: {none: none, low: low, medium: medium, high: high, xhigh: xhigh, max: max}
+  limits:
+    5h: {calls: 0, tokens: 0, remaining: null, at: 0}
+    weekly: {calls: 0, tokens: 0, remaining: null, at: 0}

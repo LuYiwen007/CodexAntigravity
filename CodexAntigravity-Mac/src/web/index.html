@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Codex × Antigravity 协作编排器</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<aside>
+  <header class="brand">
+    <svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke-width="4.1" stroke-linecap="round" aria-hidden="true">
+      <path stroke="#69e2c3" d="M18 25l-4 4a7.8 7.8 0 0 1-11-11l7-7a7.8 7.8 0 0 1 11 0l9 9"/>
+      <path stroke="#b3a3fe" d="M22 15l4-4a7.8 7.8 0 0 1 11 11l-7 7a7.8 7.8 0 0 1-11 0l-9-9"/>
+    </svg>
+    <div><h1>协作编排器</h1><small>Codex × Antigravity</small></div>
+  </header>
+  <section class="project">
+    <div class="label">目标项目<button id="path" class="iconbtn" aria-label="输入项目路径" title="输入项目路径"><i data-icon="edit"></i></button></div>
+    <button class="project-btn" id="pick" title="选择项目目录"><i data-icon="folder"></i><span id="root" class="truncate">选择项目目录</span><i data-icon="chevron"></i></button>
+    <div id="rootPath" class="truncate dim" dir="rtl"></div>
+    <label class="select" id="recentWrap" hidden><select id="recent" aria-label="切换最近项目"></select><i data-icon="chevron"></i></label>
+  </section>
+  <button id="newChat" class="outline" disabled><i data-icon="edit"></i>新建对话</button>
+  <div class="label history-label">历史对话 <span class="count">近一个月</span></div>
+  <div id="chats" class="records"></div>
+  <div class="label history-label boundary">历史快照 <span class="count" id="count">0 / 10</span></div>
+  <div id="history" class="records"></div>
+  <button id="settings"><i data-icon="settings"></i>设置<i data-icon="right"></i></button>
+</aside>
+<main>
+  <header id="providers"></header>
+  <nav aria-label="视图">
+    <button id="chatTab" class="tab selected" aria-pressed="true"><i data-icon="chat"></i>对话</button>
+    <button id="diffTab" class="tab" aria-pressed="false"><i data-icon="changes"></i>文件变更<span id="changeCount" class="count" hidden></span></button>
+    <span id="stage"></span>
+    <button id="save" disabled><i data-icon="camera"></i>保存快照</button>
+  </nav>
+  <section id="view">
+    <div id="chat">
+      <div id="quotaAlerts" role="alert" hidden></div>
+      <div id="intro">
+        <div class="flow" aria-hidden="true">
+          <span class="agy"><b><i data-icon="plan"></i></b>规划</span>
+          <span class="arrow"><i data-icon="right"></i></span>
+          <span class="codex"><b><i data-icon="code"></i></b>编码与自检</span>
+          <span class="arrow"><i data-icon="right"></i></span>
+          <span class="agy"><b><i data-icon="review"></i></b>审查</span>
+        </div>
+        <h2>开始一次协作</h2>
+        <p id="welcome">选择项目目录，在下方描述你希望完成的任务。</p>
+      </div>
+      <div id="timeline" hidden></div>
+    </div>
+    <div id="changes" hidden>
+      <div id="tree"></div>
+      <div id="file"></div>
+    </div>
+  </section>
+  <footer>
+    <section id="snapshot" hidden>
+      <button id="back"><i data-icon="back"></i>返回当前任务</button>
+      <div class="grow"><strong id="snapshotName" class="truncate"></strong><small id="snapshotTime"></small></div>
+      <button id="restore" class="outline"><i data-icon="restore"></i>恢复到项目</button>
+    </section>
+    <div id="current">
+      <div id="notice" hidden role="status"><span id="info"></span><button id="retryReview" class="outline" hidden title="沿用原方案和差异。从审查继续协作，若需修改将交给 Codex。">从审查继续</button><button id="adjust" class="outline" hidden>调整设置</button><span id="decisions" hidden>
+        <button id="revise" class="outline">要求修改</button><button id="approve" class="primary">人工通过</button>
+      </span></div>
+      <div id="composer">
+        <textarea id="prompt" rows="2" spellcheck="false" placeholder="描述任务、目标和验收要求…" aria-label="任务指令"></textarea>
+        <div class="controls">
+          <label class="select" title="消息中明确指定单一 Agent 时优先采用该指令"><select id="mode" aria-label="执行方式">
+            <option value="auto">自动协作</option><option value="codex">仅 Codex</option><option value="agy">仅 Antigravity</option>
+          </select><i data-icon="chevron"></i></label>
+          <button id="pause" disabled><i data-icon="pause"></i>暂停</button>
+          <button id="resume" disabled><i data-icon="play"></i>继续</button>
+          <button id="stop" disabled><i data-icon="stop"></i>终止</button>
+          <span class="spacer"></span><kbd id="shortcut">⌘ ↵</kbd>
+          <button id="send" class="primary" disabled><span>开始协作</span><i data-icon="up"></i></button>
+        </div>
+      </div>
+    </div>
+  </footer>
+</main>
+<template id="provider">
+  <section class="provider">
+    <div class="phead"><i class="mark"></i><h3></h3><button class="badge" type="button"><i></i><span>空闲</span></button></div>
+    <div class="fields">
+      <label class="select grow"><select class="model"><option value="">CLI 默认</option></select><i data-icon="chevron"></i></label>
+      <label class="select"><select class="effort">
+        <option value="">CLI 默认</option>
+      </select><i data-icon="chevron"></i></label>
+    </div>
+    <div class="quotas"></div>
+    <div class="quota-foot"><span class="meter-note truncate">读取额度…</span><button class="sync" title="刷新两端官方额度">刷新额度</button></div>
+  </section>
+</template>
+<dialog id="modal" aria-labelledby="heading">
+  <form id="form">
+    <div class="dialogHead"><h2 id="heading"></h2><button id="close" class="iconbtn" type="button" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <section id="body"></section>
+    <div class="dialogFoot"><span id="formError" role="alert"></span><button id="cancel" type="button">取消</button><button id="confirm" class="primary">保存</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

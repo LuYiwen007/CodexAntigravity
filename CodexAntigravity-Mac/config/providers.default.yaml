@@ -1,0 +1,20 @@
+max_rounds: 10
+excludes: [.git, node_modules, .venv, __pycache__, dist, build, .env, .DS_Store]
+codex:
+  path: ''
+  models: [gpt-6.3-astra, gpt-6.2-astra, gpt-6.2-sol]
+  model: ''
+  effort: ''
+  quota_account: local
+  limits:
+    5h: {calls: 0, tokens: 0, remaining: null}
+    weekly: {calls: 0, tokens: 0, remaining: null}
+agy:
+  path: ''
+  models: []
+  model: ''
+  effort: ''
+  quota_account: local
+  limits:
+    5h: {calls: 0, tokens: 0, remaining: null}
+    weekly: {calls: 0, tokens: 0, remaining: null}

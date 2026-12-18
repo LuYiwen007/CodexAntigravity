@@ -17,6 +17,9 @@ severity 取 high、medium、low 之一。通过时 issues 可为空数组。"""
 
 def compose(step, user, plan="", report="", context="", tree=""):
     lead = SAFETY + "\n用户需求：\n" + user[:24000]
+    if step in ("CODEX_SOLO", "AG_SOLO"):
+        return (lead + "\n仅由你独立处理本次请求，遵循用户指定的范围和回答方式。"
+                "禁止调用其他 Agent、转交任务或发起协作审查。")
     if step == "AG_PLANNING":
         return f"{lead}\n{AG_ONLY}\n请列出设计、架构拆分、预计修改范围与可验证的验收清单。\n项目结构：\n{tree}"
     lead += "\n设计与验收要求：\n" + plan[:24000]

@@ -22,7 +22,7 @@ _LIMIT = re.compile(
     r"|\b(?:quota|usage[ _-]limit|request[ _-]limit)[ _-](?:has been )?(?:exhausted|exceeded|reached|depleted)\b"
     r"|\b(?:exceeded|reached|hit|out of) (?:your |the )?(?:current )?(?:usage limit|quota|rate limit)\b"
     r"|\b(?:too many requests|resource_exhausted|insufficient_quota|usage_limit_reached|rate_limit_error|429)\b"
-    r"|(?:配额|额度|限额|用量)(?:已)?(?:耗尽|用尽|不足|超限|超出|达到上限)|请求过于频繁", re.I)
+    r"|(?:配额|额度|限额|用量)(?:已)?(?:耗尽|用尽|用完|不足|超限|超出|达到上限)|请求过于频繁", re.I)
 _DIAGNOSTIC = re.compile(
     r"^(?:\d{4}-\d\d-\d\d\S*\s+)?(?:(?:\[[^\]]{1,40}\]\s*)?\[?(?:error|warn|failed|fatal|http|api error|rpc error|错误)"
     r"|(?:you|you've|you’ve) (?:have )?(?:hit|exceeded|reached)|(?:unexpected )?status 429"

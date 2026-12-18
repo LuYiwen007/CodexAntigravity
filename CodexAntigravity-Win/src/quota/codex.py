@@ -11,11 +11,11 @@ def _message(method, params, request=None):
     return json.dumps(obj, separators=(",", ":")) + "\n"
 
 
-def read_account(process, exe, cwd, data, cancel):
+def read_account(process, exe, cwd, data, cancel, catalog=True):
     first = _message("initialize", {
         "clientInfo": {"name": "ca_orchestrator", "version": "1.1.0"},
         "capabilities": {"experimentalApi": False}}, 1)
-    pending = {2, 3}
+    pending = {2, 3} if catalog else {2}
     answer = {"models": {}, "default": "", "limits": {}}
 
     def receive(channel, line):
@@ -34,7 +34,7 @@ def read_account(process, exe, cwd, data, cancel):
                 raise RuntimeError("Codex 初始化失败，请核对 CLI 版本")
             return (_message("initialized", {}) +
                     _message("account/rateLimits/read", {"excludeResetCreditDetails": True}, 2) +
-                    _message("model/list", {}, 3))
+                    (_message("model/list", {}, 3) if catalog else ""))
         if key not in pending:
             return
         pending.remove(key)

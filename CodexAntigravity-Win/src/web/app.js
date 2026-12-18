@@ -4,12 +4,12 @@ for (const event of ['dragover','drop']) window.addEventListener(event,e=>e.prev
 const $ = id => document.getElementById(id);
 const names = {codex:'Codex', agy:'Antigravity', user:'我', system:'系统'};
 const titles = {
-  IDLE:'空闲', AG_PLANNING:'规划中', CODEX_CODING:'编码中', AG_REVIEWING:'审查中',
+  IDLE:'空闲', HISTORY:'历史对话', AG_PLANNING:'规划中', CODEX_CODING:'编码中', AG_REVIEWING:'审查中',
   CODEX_REVISING:'修改中', CODEX_SELF_CHECK:'自检中', PAUSED:'已暂停', QUOTA_WAIT:'限额等待',
   MANUAL:'待判定', ERROR:'错误', STOPPED:'已终止', SAVING:'保存中', RESTORING:'恢复中',
-  STOPPING:'终止中', DONE:'已完成'
+  STOPPING:'终止中', DONE:'已完成', CODEX_SOLO:'独立执行', AG_SOLO:'独立执行'
 };
-const steps = {AG_PLANNING:'设计方案',CODEX_CODING:'编码摘要',AG_REVIEWING:'审查意见',
+const steps = {CODEX_SOLO:'独立执行',AG_SOLO:'独立执行',AG_PLANNING:'设计方案',CODEX_CODING:'编码摘要',AG_REVIEWING:'审查意见',
   CODEX_REVISING:'修改摘要',CODEX_SELF_CHECK:'自检报告'};
 const providers = ['codex','agy'], windows = ['5h','weekly'];
 const el = (tag, cls='', text=null) => {
@@ -42,10 +42,11 @@ const basename=path => (path||'').split(/[\\/]/).pop();
 const dateText=t => String(t||'').replace('T',' ').slice(5,16);
 const pad=n=>String(n).padStart(2,'0');
 const canEdit=()=>!loginBusy&&(!state.busy||state.paused||['ERROR','QUOTA_WAIT','PAUSED'].includes(state.phase));
-const canAppend=()=>!state.retry_job&&!loginBusy&&['PAUSED','ERROR','DONE'].includes(state.phase);
+const canAppend=()=>!!state.task_id&&!state.retry_job&&!loginBusy&&
+  ['PAUSED','ERROR','DONE','QUOTA_WAIT','STOPPED','MANUAL','HISTORY'].includes(state.phase);
 const currentTask=()=>archived?archived.task_id:state.task_id;
 let state={}, config, archived=null, historyItems=[], view='chat', pending=false;
-let pages=[0], renderedTask, rev, pollTimer, inFlight=0, firstRun=true;
+let pages=[0], renderedTask, rev, inFlight=0, firstRun=true;
 let toastTimer, dialogAction, loginBusy=false, loading=false;
 async function call(method,args={}) {
   const value=await window.pywebview.api.call(method,args);
@@ -112,10 +113,11 @@ function renderSelectors() {
 }
 function updateProvider(key) {
   const active=state.provider===key, missing=!state.paths?.[key], badge=$(key+'-status');
-  const label=active?(titles[state.phase]||state.phase):missing?'待配置':'空闲';
+  const blocked=state.quota?.[key]?.blocked_until>Date.now()/1000;
+  const label=active?(titles[state.phase]||state.phase):missing?'待配置':blocked?'额度已用完':'空闲';
   badge.textContent=label;
   badge.title=(state.paths?.[key]||'未找到可执行文件')+' · 点击配置';
-  badge.className='badge'+(missing||active&&state.paused?' warn':active?' run':'');
+  badge.className='badge'+(missing||blocked||active&&state.paused?' warn':active?' run':'');
   for(const field of ['model','effort']) $(key+'-'+field).disabled=pending||!canEdit();
   if(!tiers(config[key]).length) $(key+'-effort').disabled=true;
   const quota=state.quota?.[key]||{}, syncError=state.sync_errors?.[key];
@@ -146,6 +148,68 @@ function updateProvider(key) {
     m.setAttribute('aria-label',m.title);
   }
 }
+let chatOffset=0, projectOnly=false, chatTicket=0;
+function showPanel(chats) {
+  $('snapshots').hidden=chats;
+  $('threads').hidden=$('scope').hidden=!chats;
+  for(const [id,on] of [['showThreads',chats],['showSnaps',!chats]]) {
+    $(id).classList.toggle('selected',on);
+    $(id).setAttribute('aria-pressed',String(on));
+  }
+}
+function dateGroup(iso) {
+  const now=new Date(), d=new Date(iso);
+  const day=x=>Date.UTC(x.getFullYear(),x.getMonth(),x.getDate());
+  const ago=(day(now)-day(d))/86400000;
+  return ago<=0?'今天':ago===1?'昨天':ago<7?'过去 7 天':'更早';
+}
+function toChat(id='') {
+  if(pending||state.busy) return;
+  run(async()=>{
+    if(id) await call('open_chat',{task_id:id});
+    else { await call('new_chat'); chatOffset=0; }
+    archived=null;
+    renderedTask=undefined;
+    $('mode').value='auto';
+    $('prompt').value='';
+    showPanel(true);
+    switchView('chat');
+  }).then(()=>$('prompt').focus());
+}
+async function drawChats(offset=chatOffset) {
+  const ticket=++chatTicket, nav=$('threads');
+  if(!state.root) projectOnly=false;
+  $('filterRoot').disabled=!state.root;
+  $('filterRoot').textContent=projectOnly?'当前项目':'全部项目';
+  $('filterRoot').title=projectOnly?'切换到全部项目':'只看已选项目';
+  const result=await call('chats',{offset,root:projectOnly?state.root:''});
+  if(ticket!==chatTicket) return;
+  if(!result.items.length&&offset) return drawChats(0);
+  chatOffset=offset;
+  const nodes=[];
+  if(offset) nodes.push(btn('较新的对话',()=>drawChats(offset-30),'chat-page'));
+  let group='';
+  for(const item of result.items) {
+    const label=dateGroup(item.updated);
+    if(label!==group) nodes.push(el('div','chat-group',group=label));
+    const current=!archived&&item.id===state.task_id;
+    const button=btn('',()=>current?switchView('chat'):toChat(item.id),'record'+(current?' selected':''));
+    const body=el('span','grow');
+    body.append(el('span','clip',item.title||'未命名对话'),
+      el('small','clip',(basename(item.root)||'旧版对话')+' · '+dateText(item.updated)));
+    button.append(icon('chat',true),body);
+    button.title=item.title+'\n'+(item.root||'旧版对话 · 仅供查看');
+    button.disabled=state.busy&&!current;
+    nodes.push(button);
+  }
+  if(result.more) nodes.push(btn('更早的对话',()=>drawChats(offset+30),'chat-page'));
+  if(!nodes.length) {
+    const info=el('div','empty');
+    info.append(icon('chat'),el('strong','','暂无对话'),'发送的任务会自动保存在这里');
+    nodes.push(info);
+  }
+  nav.replaceChildren(...nodes);
+}
 function drawHistory() {
   const nav=$('snapshots');
   nav.replaceChildren();
@@ -169,6 +233,7 @@ function selectTask(snap) {
   archived=snap;
   renderedTask=undefined;
   drawHistory();
+  drawChats();
   updateControls();
   loadView();
 }
@@ -177,19 +242,28 @@ function updateControls() {
   const {phase,root,busy,paused,manual}=state;
   const editable=canEdit(), bind=pending||busy, looking=!!archived;
   providers.forEach(updateProvider);
+  $('newChat').disabled=bind;
+  $('mode').disabled=looking||pending||loginBusy||busy&&!paused;
+  $('quotaAlert').hidden=!state.alerts?.length;
+  $('quotaAlert').textContent=(state.alerts||[]).join('　·　');
+  const detached=!!state.task_id&&!root;
+  $('chatProject').hidden=looking||!detached;
+  $('chatProject').firstElementChild.textContent=state.chat_root?'只读浏览 · '+state.chat_root:'旧版对话 · 原目录未知，仅供查看';
+  $('chatProject').title=state.chat_root||'';
+  $('useProject').hidden=!state.chat_root;
   const stamps=providers.map(p=>state.quota?.[p]?.synced||0);
   const errors=Object.values(state.sync_errors||{});
   const latest=Math.max(...stamps);
-  const clock=latest?new Date(latest*1000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
-  $('quotaTime').textContent=state.syncing?'正在同步两端额度…':errors.length?errors.join(' · '):
+  const clock=latest?new Date(latest*1000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):'';
+  $('quotaTime').textContent=state.syncing&&(!latest||state.catalog_sync)?'正在同步两端额度…':errors.length?errors.join(' · '):
     latest?'上次同步 '+clock:'等待同步';
   $('quotaTime').title=errors.join('\n')||providers.map((key,i)=>names[key]+' · '+(stamps[i]?new Date(stamps[i]*1000).toLocaleString():'未同步')).join('\n');
   $('quotaTime').classList.toggle('warn',!!errors.length);
-  $('syncQuota').disabled=pending||loginBusy||!!state.syncing||(busy&&!paused);
+  $('syncQuota').disabled=pending||loginBusy||(state.syncing&&state.catalog_sync)||(busy&&!paused);
   $('syncQuota').title='查询两端官方额度和模型';
   $('live').classList.toggle('selected',!looking);
   $('phase').textContent=state.pending?'暂停中':titles[phase]||phase;
-  $('round').textContent=!looking&&state.round?'第 '+state.round+' / '+config.max_rounds+' 轮':'';
+  $('round').textContent=!looking&&state.mode!=='auto'&&state.task_id?'仅 '+names[state.mode]:!looking&&state.round?'第 '+state.round+' / '+config.max_rounds+' 轮':'';
   $('projectName').textContent=basename(root)||'选择项目目录';
   $('folder').title=root||'选择项目文件夹';
   $('folder').disabled=$('typePath').disabled=bind;
@@ -231,8 +305,8 @@ function updateControls() {
   $('countdown').textContent=phase!=='QUOTA_WAIT'?'':t?
     '预计 '+Math.floor(t/3600)+' 小时 '+pad(Math.floor(t/60)%60)+' 分 '+pad(t%60)+' 秒后可重试':'可点击继续重试';
   const follow=canAppend();
-  $('prompt').disabled=looking||pending||loginBusy||busy&&!follow;
-  $('prompt').placeholder=looking?'正在浏览快照，返回当前任务后可发送指令':
+  $('prompt').disabled=looking||detached||pending||loginBusy||busy&&!follow;
+  $('prompt').placeholder=detached?'选择原项目后可继续对话':looking?'正在浏览快照，返回当前任务后可发送指令':
     follow?'追加指令，进一步完善当前任务…':busy?'协作进行中，暂停后可追加指令…':'描述任务、问题或想要实现的功能…';
   $('fresh').hidden=phase!=='DONE'||looking||loginBusy;
   $('send').firstChild.nodeValue=follow?'追加':'发送';
@@ -252,22 +326,32 @@ function switchView(next) {
   }
   loadView();
 }
-async function refresh() {
-  clearTimeout(pollTimer);
+async function refresh(tick=false) {
   const ticket=++inFlight;
   try {
     if(!config) {
       config=await call('config');
       renderSelectors();
     }
-    const next=await call('state');
+    const next=await call('state',{tick});
     if(ticket!==inFlight) return;
+    if(next.storage_error) {
+      if(!$('modal').open) await openStorage(next.storage_error);
+      if(next.busy) {
+        $('stop').disabled=false;
+        $('notice').hidden=false;
+        $('alertText').textContent='记录路径失效，请先终止当前任务，再重新指定路径。';
+      }
+      return;
+    }
     if(next.catalog_rev!==state.catalog_rev&&state.catalog_rev!==undefined) {
       config=await call('config');
       if(ticket!==inFlight) return;
       renderSelectors();
     }
     const changed=firstRun||next.rev!==rev||next.task_id!==state.task_id||next.root!==state.root;
+    if(next.task_id!==state.task_id||next.mode!==state.mode) $('mode').value=next.mode||'auto';
+    if(next.root!==state.root) chatOffset=0;
     state=next;
     updateControls();
     if(changed) {
@@ -279,16 +363,14 @@ async function refresh() {
         updateControls();
       }
       drawHistory();
-      await loadView();
+      await Promise.all([drawChats(),loadView()]);
       if(ticket===inFlight) {
         rev=next.rev;
         firstRun=false;
       }
     }
   } catch(error) { fault(error); }
-  finally {
-    if(ticket===inFlight) pollTimer=setTimeout(refresh,state.busy||state.syncing?900:4000);
-  }
+
 }
 async function run(action) {
   if(pending) return;
@@ -369,7 +451,7 @@ function eventRow(item) {
 }
 async function showTimeline(task_id,ticket,reset) {
   const box=$('timeline'), list=$('events');
-  const data=await call('timeline',{task_id,before:pages.at(-1)});
+  const data=await call('timeline',{task_id,before:pages.at(-1),thread:!archived});
   if(ticket!==viewTicket) return;
   const bottom=box.scrollHeight-box.scrollTop-box.clientHeight<55;
   const seen=new Map(Array.from(list.children,node=>[node.dataset.id,node]));
@@ -607,6 +689,39 @@ function providerFields(key) {
   box.append(table);
   return box;
 }
+async function openStorage(error='') {
+  const current=await call('storage');
+  if($('modal').open) $('modal').close();
+  const content=[el('p',error?'warn':'',error||'请选择已存在且可写的本地文件夹。更改路径会复制现有记录，旧位置的文件将保留为备份。')];
+  const labels={chats:'聊天记录、原始输出和差异',logs:'运行日志',history:'项目快照',quota:'额度记录'};
+  for(const [key,label] of Object.entries(labels)) {
+    const field=line('dir-'+key,label,current.paths[key],'选择文件夹或填写绝对路径');
+    const row=el('div','field-row'),input=field.lastChild;
+    row.append(input,btn('浏览…',async()=>{
+      const folder=await call('storage_folder');
+      if(folder) input.value=folder;
+    },'outline'));
+    field.append(row);
+    content.push(field);
+  }
+  content.push(el('p','note','聊天记录按最近活动保留 30 天。快照单独保留最近 10 份。请选择空文件夹接收复制的记录，原盘离线时请先连接原盘以保留历史。'));
+  dialog('记录存放位置',content,async()=>{
+    const paths={};
+    for(const key of Object.keys(labels)) paths[key]=$('dir-'+key).value.trim();
+    try { await call('save_storage',{paths}); }
+    catch(err) {
+      const kind=Object.keys(labels).find(key=>err.message.includes(labels[key].split('、')[0]));
+      if(kind) {
+        const field=$('dir-'+kind);
+        field.setAttribute('aria-invalid','true');
+        field.oninput=()=>field.removeAttribute('aria-invalid');
+        setTimeout(()=>field.focus(),0);
+      }
+      throw err;
+    }
+    firstRun=true;
+  },'保存路径',false,true);
+}
 function openSettings() {
   if(!config||pending) return;
   const general=el('div','block');
@@ -615,7 +730,12 @@ function openSettings() {
   Object.assign(rounds.lastChild,{type:'number',min:1,max:100,required:true});
   general.append(rounds,line('excludes','排除目录（逗号分隔）',config.excludes.join(', ')));
   const hint=el('p','','顶部显示官方剩余额度。未提供的周期可设置本地上限或手动校准，0 代表不限。Effort 按模型切换，未公布档位时沿用 CLI 默认值。');
-  const sections=[hint,...providers.map(providerFields),general];
+  const storage=el('div','storage-link');
+  storage.append(el('span','grow','聊天记录、运行日志、项目快照和额度记录'),
+    btn('记录存放位置',()=>openStorage(),'outline'));
+  storage.lastChild.disabled=state.busy;
+  storage.lastChild.title=state.busy?'结束任务后可更改存储路径':'查看或修改各项记录的存放文件夹';
+  const sections=[storage,hint,...providers.map(providerFields),general];
   if(!canEdit()) {
     sections.unshift(el('p','warn','任务执行中，请暂停后修改设置。'));
     sections.forEach(section=>section.querySelectorAll('input,button').forEach(x=>x.disabled=true));
@@ -651,22 +771,28 @@ function openSettings() {
 function selectFolder() {
   run(async()=>{
     const root=await call('folder');
-    if(root&&state.root&&root!==state.root) $('prompt').value='';
+    if(root&&root!==state.root) { $('prompt').value=''; archived=null; showPanel(true); }
   });
 }
 function submitPrompt(fresh=false) {
   const text=$('prompt').value.trim();
   if(!text||pending||$('send').disabled) return;
   if(!state.root) { tell('请选择项目目录，然后再次发送。'); selectFolder(); return; }
-  if(providers.some(key=>!state.paths?.[key])) { openSettings(); tell('请先配置缺失的 CLI 路径。'); return; }
   run(async()=>{
     const follow=!fresh&&canAppend();
-    await call(follow?'append':'start',{prompt:text});
+    await call(follow?'append':'start',{prompt:text,mode:$('mode').value});
+    chatOffset=0;
+    showPanel(true);
     $('prompt').value='';
     pages=[0];
     switchView('chat');
   });
 }
+$('showThreads').onclick=()=>showPanel(true);
+$('showSnaps').onclick=()=>showPanel(false);
+$('filterRoot').onclick=()=>{projectOnly=!projectOnly;drawChats(0);};
+$('newChat').onclick=()=>toChat();
+$('useProject').onclick=()=>run(()=>call('select',{root:state.chat_root}));
 $('showChat').onclick=()=>switchView('chat');
 $('showChanges').onclick=()=>switchView('changes');
 $('settings').onclick=openSettings;
@@ -674,7 +800,7 @@ $('syncQuota').onclick=()=>run(()=>call('sync_quota'));
 $('typePath').onclick=()=>{
   dialog('指定项目目录',[line('root','完整文件夹路径',state.root,'例如 E:\\Projects\\MyApp')],async()=>{
     const root=await call('select',{root:$('root').value.trim()});
-    if(state.root&&root!==state.root) $('prompt').value='';
+    if(root!==state.root) { $('prompt').value=''; archived=null; showPanel(true); }
   },'选择目录');
   $('root').focus();
 };
@@ -709,6 +835,10 @@ $('prompt').onkeydown=e=>{
   }
 };
 document.addEventListener('keydown',e=>{
+  if(!e.isComposing&&e.ctrlKey&&e.key.toLowerCase()==='n'&&!$('modal').open) {
+    e.preventDefault();
+    toChat();
+  }
   if(!e.isComposing&&e.ctrlKey&&e.key===','&&!$('modal').open) {
     e.preventDefault();
     openSettings();
@@ -727,6 +857,7 @@ function connect() {
   if(initialized) return;
   initialized=true;
   refresh();
+  setInterval(()=>{ if(!pending&&!loading) refresh(true); },5000);
 }
 if(window.pywebview?.api?.call) connect();
 else window.addEventListener('pywebviewready',connect,{once:true});

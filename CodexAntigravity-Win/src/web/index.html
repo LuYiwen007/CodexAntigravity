@@ -54,8 +54,16 @@
       </button>
       <button id="live" class="selected"><svg class="icon"><use href="#i-activity"/></svg>当前任务<span id="phase" class="push">空闲</span></button>
     </div>
-    <div class="section history-top"><span>历史快照</span><span id="historyCount">0 / 10</span></div>
-    <nav id="snapshots" aria-label="最近 10 次快照"></nav>
+    <div class="history-top">
+      <button id="newChat" class="outline"><svg class="icon"><use href="#i-pencil"/></svg>新建对话<kbd class="push">Ctrl N</kbd></button>
+      <div class="history-tabs">
+        <button id="showThreads" class="selected" aria-pressed="true">对话记录</button>
+        <button id="showSnaps" aria-pressed="false">快照 <span id="historyCount">0 / 10</span></button>
+      </div>
+      <div id="scope" class="section"><span>近 30 天</span><button id="filterRoot" title="只看已选项目">全部项目</button></div>
+    </div>
+    <nav id="threads" aria-label="最近 30 天的对话"></nav>
+    <nav hidden id="snapshots" aria-label="最近 10 次快照"></nav>
     <div class="side-foot"><button id="settings"><svg class="icon"><use href="#i-gear"/></svg>设置<kbd class="push">Ctrl ,</kbd></button></div>
   </aside>
   <main>
@@ -74,7 +82,11 @@
       <button id="restore" class="outline"><svg class="icon small"><use href="#i-restore"/></svg>恢复快照</button>
       <button id="back">返回当前任务</button>
     </div>
+    <div id="chatProject" class="strip" hidden>
+      <span class="grow clip"></span><button id="useProject" class="outline">选择原项目</button>
+    </div>
     <section id="chat">
+      <div id="quotaAlert" role="status" hidden></div>
       <div id="welcome">
         <svg class="hero" viewBox="0 0 400 130" fill="none" aria-hidden="true">
           <defs>
@@ -137,6 +149,13 @@
           <button id="resume" disabled><svg class="icon"><use href="#i-play"/></svg>继续</button>
           <button id="stop" disabled><svg class="icon"><use href="#i-stop"/></svg>终止</button>
           <button id="fresh" hidden>新任务</button>
+          <label class="select-wrap mode">
+            <select id="mode" aria-label="执行方式" title="本次执行方式。消息中的明确指定优先">
+              <option value="auto">双端协作</option>
+              <option value="codex">仅 Codex</option>
+              <option value="agy">仅 Antigravity</option>
+            </select><svg class="icon small"><use href="#i-down"/></svg>
+          </label>
           <span id="keyTip" class="push">Ctrl + Enter</span>
           <button id="send" class="primary" disabled>发送<svg class="icon"><use href="#i-arrow"/></svg></button>
         </div>

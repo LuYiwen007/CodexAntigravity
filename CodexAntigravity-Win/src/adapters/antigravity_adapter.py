@@ -1,5 +1,8 @@
 import json
 from adapters.base import Adapter, environment
+from storage.locations import read
+from diff.fs_diff import safe_path, validate_root
+from pathlib import Path
 
 
 class Antigravity(Adapter):
@@ -9,19 +12,23 @@ class Antigravity(Adapter):
                 "--model", "--sandbox", "--settings", "--disable-slash-commands", "--log-file"]
 
     def _log(self):
-        logs = self.data / "logs"
-        logs.mkdir(exist_ok=True)
-        return ["--log-file", str(logs / "agy.log")]
+        logs = Path(read(self.data)["logs"])
+        if not (self.data / "locations.json").exists():
+            logs.mkdir(exist_ok=True)
+        return ["--log-file", str(safe_path(validate_root(logs), "agy.log"))]
 
     def build(self, cfg, prompt):
         # A file keeps literal JSON out of .cmd quoting. This is a per-invocation override.
-        settings = self.data / "agy-session.json"
+        solo = cfg.get("_solo", False)
+        settings = safe_path(self.data, "agy-solo.json" if solo else "agy-session.json")
+        denied = ["command(*)", "read_url(*)", "execute_url(*)", "mcp(*)"]
+        if not solo:
+            denied.extend(["write_file(*)", "read_file(*)"])
         settings.write_text(json.dumps({
             "allowNonWorkspaceAccess": False, "toolPermission": "strict",
-            "permissions": {"deny": ["command(*)", "write_file(*)", "read_file(*)",
-                                     "read_url(*)", "execute_url(*)", "mcp(*)"]}}), encoding="utf-8", errors="replace")
+            "permissions": {"deny": denied}}), encoding="utf-8", errors="replace")
         args = ["--input-format", "stream-json", "--output-format", "stream-json",
-                "--mode", "plan", "--sandbox", "--disable-slash-commands",
+                "--mode", "accept-edits" if solo else "plan", "--sandbox", "--disable-slash-commands",
                 "--settings", str(settings), *self._log()]
         if cfg["effort"]:
             args += ["--effort", cfg["effort_map"][cfg["effort"]]]

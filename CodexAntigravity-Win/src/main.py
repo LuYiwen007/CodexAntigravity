@@ -1,7 +1,6 @@
 """Codex × Antigravity · Windows entry point. Only static assets go over loopback."""
 import ctypes
 import logging
-import logging.handlers
 import os
 import secrets
 import sys
@@ -86,12 +85,18 @@ class Bridge:
             m = self._m
             commands = {key: getattr(m, key) for key in (
                 "state", "select", "configure", "start", "pause", "stop", "resume", "judge",
-                "append", "snapshot", "restore", "login", "diff", "sync_quota")}
-            commands.update(config=lambda: m.settings.config, history=m.history.list,
-                            changes=m.db.changes, raw=m.db.raw, timeline=m.db.timeline)
-            if method in ("folder", "file"):
+                "append", "snapshot", "restore", "login", "diff", "sync_quota", "storage",
+                "save_storage", "open_chat", "new_chat")}
+            commands.update(config=lambda: m.settings.config)
+            if m.db and not m.storage_error:
+                commands.update(history=m.history.list, changes=m.db.changes, raw=m.db.raw,
+                                timeline=m.db.timeline, chats=m.db.chats)
+            if method in ("folder", "file", "storage_folder"):
                 import webview
-                if method == "folder":
+                if method == "storage_folder":
+                    result = self._window.create_file_dialog(webview.FileDialog.FOLDER)
+                    data = str(result[0]) if result else ""
+                elif method == "folder":
                     result = self._window.create_file_dialog(webview.FileDialog.FOLDER)
                     data = m.select(result[0]) if result else str(m.root or "")
                 else:
@@ -125,24 +130,21 @@ def main():
     validate_root(BASE)
     DATA.mkdir(exist_ok=True)
     validate_root(DATA)
-    for folder in ("logs", "webview", "temp"):
+    for folder in ("webview", "temp"):
         path = DATA / folder
         path.mkdir(exist_ok=True)
         validate_root(path)
     os.environ.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8:replace",
                       TMP=str(DATA / "temp"), TEMP=str(DATA / "temp"))
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
-                        handlers=[logging.handlers.RotatingFileHandler(
-                            DATA / "logs/app.log", maxBytes=1024*1024, backupCount=3,
-                            encoding="utf-8", errors="replace")])
-    logging.info("Starting %s", TITLE)
+    logging.getLogger().addHandler(logging.NullHandler())
     if not has_runtime():
         raise OSError("未检测到 Microsoft Edge WebView2 运行时，请安装 Evergreen Runtime 后重试。\n"
                       "https://developer.microsoft.com/microsoft-edge/webview2/")
     import webview
     webview.settings["ALLOW_FILE_URLS"] = False
     webview.settings["ALLOW_DOWNLOADS"] = False
-    machine = Machine(DATA)
+    machine = Machine(DATA, managed_log=True)
+    logging.info("Starting %s", TITLE)
     server, url = serve()
     bridge = Bridge(machine, url)
     try:

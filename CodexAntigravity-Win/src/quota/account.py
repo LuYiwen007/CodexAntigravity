@@ -9,6 +9,11 @@ from quota.codex import read_account
 from quota.tracker import _timestamp, _num
 
 
+# Adapter.verify keys successful help checks by executable path and file mtime.
+# Share only these keys. Each quota query has its own cancellable process.
+_verified = set()
+
+
 def agy_models(text):
     models = {}
     for line in text.splitlines():
@@ -62,11 +67,12 @@ def fetch(provider, exe, cwd, data, model, cancel, catalog=True):
     if not exe:
         raise RuntimeError("未找到 CLI")
     if provider == "codex":
-        result = read_account(Process(), exe, cwd, data, cancel)
+        result = read_account(Process(), exe, cwd, data, cancel, catalog)
         if result.get("error"):
             raise RuntimeError(result["error"])
         return result
     client = Antigravity(data, None)
+    client.checked = _verified
     rc, text = client.utility(exe, cwd, ["usage", "--json"], cancel, 25)
     if rc:
         if re.search(r"sign in|not signed in|login", text, re.I):
